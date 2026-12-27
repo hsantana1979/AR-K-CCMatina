@@ -1,0 +1,6 @@
+@AR_K.API_HostAddress = http://localhost:5111
+
+GET {{AR_K.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

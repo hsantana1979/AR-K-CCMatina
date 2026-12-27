@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="AR-K.API/AR-K.API.csproj" />
+  <Project Path="AR-K.BLL/AR-K.BLL.csproj" />
+  <Project Path="AR-K.DAL/AR-K.DAL.csproj" />
+  <Project Path="AR-K.UI/AR-K.UI.csproj" />
+</Solution>
