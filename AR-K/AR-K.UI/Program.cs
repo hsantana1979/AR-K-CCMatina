@@ -6,6 +6,12 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+// Inyectar HttpClient para consumir AR-K.API
+builder.Services.AddScoped(sp => new HttpClient
+{
+    BaseAddress = new Uri("https://localhost:7120/")
+});
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

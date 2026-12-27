@@ -1,0 +1,15 @@
+[
+  {
+    "Name": "Nuevo perfil",
+    "Projects": [
+      {
+        "Path": "AR-K.API\\AR-K.API.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "AR-K.UI\\AR-K.UI.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]

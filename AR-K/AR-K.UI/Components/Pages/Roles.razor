@@ -1,0 +1,54 @@
+﻿@page "/roles"
+@inject HttpClient Http
+
+<h3>Roles del Sistema (CCMATINA)</h3>
+
+@if (roles == null)
+{
+    <p><em>Cargando roles desde la API...</em></p>
+}
+else if (!roles.Any())
+{
+    <p>No se encontraron roles activos.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Código</th>
+                <th>Nombre del Rol</th>
+                <th>Descripción</th>
+                <th>Estado</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var rol in roles)
+            {
+                <tr>
+                    <td>@rol.Cod_Rol</td>
+                    <td>@rol.Nombre_Rol</td>
+                    <td>@rol.Descripcion</td>
+                    <td>@(rol.Estado ? "Activo" : "Inactivo")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<RolViewModel>? roles;
+
+    protected override async Task OnInitializedAsync()
+    {
+        roles = await Http.GetFromJsonAsync<List<RolViewModel>>("api/Roles");
+    }
+
+    public class RolViewModel
+    {
+        public int Cod_Rol { get; set; }
+        public string Nombre_Rol { get; set; } = string.Empty;
+        public string? Descripcion { get; set; }
+        public bool Estado { get; set; }
+    }
+}
