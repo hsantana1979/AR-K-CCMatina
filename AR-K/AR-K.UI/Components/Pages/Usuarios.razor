@@ -1,0 +1,58 @@
+﻿@page "/usuarios"
+@inject HttpClient Http
+
+<h3>Usuarios del Sistema (CCMATINA)</h3>
+
+@if (usuarios == null)
+{
+    <p><em>Cargando usuarios desde la API...</em></p>
+}
+else if (!usuarios.Any())
+{
+    <p>No se encontraron usuarios activos.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Cédula</th>
+                <th>Nombre</th>
+                <th>Login</th>
+                <th>Rol</th>
+                <th>Estado</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var usuario in usuarios)
+            {
+                <tr>
+                    <td>@usuario.Cedula_Usuario</td>
+                    <td>@usuario.Nombre</td>
+                    <td>@usuario.Login</td>
+                    <td>@usuario.Nombre_Rol</td>
+                    <td>@(usuario.Estado ? "Activo" : "Inactivo")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<UsuarioViewModel>? usuarios;
+
+    protected override async Task OnInitializedAsync()
+    {
+        usuarios = await Http.GetFromJsonAsync<List<UsuarioViewModel>>("api/Usuarios");
+    }
+
+    public class UsuarioViewModel
+    {
+        public string Cedula_Usuario { get; set; } = string.Empty;
+        public string Nombre { get; set; } = string.Empty;
+        public string Login { get; set; } = string.Empty;
+        public int Cod_Rol { get; set; }
+        public string? Nombre_Rol { get; set; }
+        public bool Estado { get; set; }
+    }
+}

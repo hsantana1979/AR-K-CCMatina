@@ -1,10 +1,16 @@
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+
+// Cadena de conexión desde appsettings.json
+var cadenaSql = builder.Configuration.GetConnectionString("CadenaSQL")!;
+
+// Registro de servicios de la arquitectura en 4 capas (Usuarios)
+builder.Services.AddScoped(sp => new AR_K.DAL.Data.UsuarioRepository(cadenaSql));
+builder.Services.AddScoped<AR_K.BLL.Services.UsuarioService>();
 
 var app = builder.Build();
 
