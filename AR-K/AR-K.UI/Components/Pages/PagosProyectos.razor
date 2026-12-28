@@ -1,0 +1,145 @@
+﻿@page "/egresos/proyectos"
+@inject HttpClient Http
+@rendermode InteractiveServer
+
+<h3>Registro de Pagos a Proyectos</h3>
+
+@if (!string.IsNullOrEmpty(mensaje))
+{
+    <div class="alert @(esError ? "alert-danger" : "alert-success") alert-dismissible fade show">
+        @mensaje
+    </div>
+}
+
+<div class="card p-3 mb-4">
+    <h5>Registrar Desembolso de Proyecto</h5>
+    <div class="row g-2">
+        <div class="col-md-5">
+            <label class="form-label">Proyecto</label>
+            <select class="form-select" @bind="nuevo.Cod_Proyecto">
+                <option value="">-- Seleccione un proyecto --</option>
+                @if (proyectos != null)
+                {
+                    @foreach (var p in proyectos)
+                    {
+                        <option value="@p.Cod_Proyecto">@p.Nombre_Proyecto (Saldo: ₡@p.Saldo_Actual.ToString("N2"))</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Fecha</label>
+            <input type="date" class="form-control" @bind="nuevo.Fecha" />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Monto (₡)</label>
+            <input type="number" step="0.01" class="form-control" @bind="nuevo.Monto" />
+        </div>
+        <div class="col-12">
+            <label class="form-label">Motivo / Detalle</label>
+            <input class="form-control" @bind="nuevo.Detalle" placeholder="Ej: Compra de materiales para el templo" />
+        </div>
+    </div>
+    <div class="mt-3">
+        <button class="btn btn-danger" @onclick="Guardar">Registrar Pago</button>
+    </div>
+</div>
+
+@if (gastos == null)
+{
+    <p><em>Cargando pagos a proyectos...</em></p>
+}
+else if (!gastos.Any())
+{
+    <p>No hay pagos a proyectos registrados.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Código</th>
+                <th>Fecha</th>
+                <th>Proyecto</th>
+                <th>Detalle</th>
+                <th>Monto</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var g in gastos)
+            {
+                <tr>
+                    <td>@g.Cod_Gasto</td>
+                    <td>@g.Fecha.ToString("dd/MM/yyyy")</td>
+                    <td>@g.Nombre_Proyecto</td>
+                    <td>@g.Detalle</td>
+                    <td>₡@g.Monto.ToString("N2")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<GastoVM>? gastos;
+    private List<ProyectoVM>? proyectos;
+    private GastoVM nuevo = new() { Fecha = DateTime.Today, Id_Categoria = 3 };
+    private string? mensaje;
+    private bool esError;
+
+    protected override async Task OnInitializedAsync() => await CargarDatos();
+
+    private async Task CargarDatos()
+    {
+        proyectos = await Http.GetFromJsonAsync<List<ProyectoVM>>("api/Proyectos");
+        gastos = await Http.GetFromJsonAsync<List<GastoVM>>("api/Gastos?tipo=proyecto");
+    }
+
+    private async Task Guardar()
+    {
+        mensaje = null;
+        esError = false;
+
+        if (!nuevo.Cod_Proyecto.HasValue || nuevo.Monto <= 0)
+        {
+            mensaje = "Debe seleccionar un proyecto e ingresar un monto mayor a cero.";
+            esError = true;
+            return;
+        }
+
+        // Asegura categoría por defecto (Suministros = 3) para cumplir con TB_Gastos
+        nuevo.Id_Categoria = 3;
+
+        var response = await Http.PostAsJsonAsync("api/Gastos", nuevo);
+        if (response.IsSuccessStatusCode)
+        {
+            mensaje = "Pago registrado y saldo del proyecto actualizado.";
+            nuevo = new() { Fecha = DateTime.Today, Id_Categoria = 3 };
+            await CargarDatos();
+        }
+        else
+        {
+            mensaje = "No se pudo registrar el pago (verifique que el proyecto tenga fondos suficientes).";
+            esError = true;
+        }
+    }
+
+    public class GastoVM
+    {
+        public int Cod_Gasto { get; set; }
+        public int Id_Categoria { get; set; } = 3;
+        public int? Cod_Proyecto { get; set; }
+        public string? Nombre_Proyecto { get; set; }
+        public string? Detalle { get; set; }
+        public DateTime Fecha { get; set; } = DateTime.Today;
+        public decimal Monto { get; set; }
+        public string Cedula_Usuario { get; set; } = "700000000";
+    }
+
+    public class ProyectoVM
+    {
+        public int Cod_Proyecto { get; set; }
+        public string Nombre_Proyecto { get; set; } = string.Empty;
+        public decimal Saldo_Actual { get; set; }
+    }
+}

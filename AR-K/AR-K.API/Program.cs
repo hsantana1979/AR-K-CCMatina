@@ -20,6 +20,10 @@ builder.Services.AddScoped<AR_K.BLL.Services.CategoriaService>();
 
 builder.Services.AddScoped(sp => new AR_K.DAL.Data.TipoVentaRepository(cadenaSql));
 builder.Services.AddScoped<AR_K.BLL.Services.TipoVentaService>();
+builder.Services.AddScoped(sp => new AR_K.DAL.Data.IngresoRepository(cadenaSql));
+builder.Services.AddScoped<AR_K.BLL.Services.IngresoService>();
+builder.Services.AddScoped(sp => new AR_K.DAL.Data.GastoRepository(cadenaSql));
+builder.Services.AddScoped<AR_K.BLL.Services.GastoService>();
 
 var app = builder.Build();
 
