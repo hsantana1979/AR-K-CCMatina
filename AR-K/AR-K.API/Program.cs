@@ -11,6 +11,15 @@ var cadenaSql = builder.Configuration.GetConnectionString("CadenaSQL")!;
 // Registro de servicios de la arquitectura en 4 capas (Usuarios)
 builder.Services.AddScoped(sp => new AR_K.DAL.Data.UsuarioRepository(cadenaSql));
 builder.Services.AddScoped<AR_K.BLL.Services.UsuarioService>();
+builder.Services.AddScoped(sp => new AR_K.DAL.Data.MiembroRepository(cadenaSql));
+builder.Services.AddScoped<AR_K.BLL.Services.MiembroService>();
+builder.Services.AddScoped(sp => new AR_K.DAL.Data.ProyectoRepository(cadenaSql));
+builder.Services.AddScoped<AR_K.BLL.Services.ProyectoService>();
+builder.Services.AddScoped(sp => new AR_K.DAL.Data.CategoriaRepository(cadenaSql));
+builder.Services.AddScoped<AR_K.BLL.Services.CategoriaService>();
+
+builder.Services.AddScoped(sp => new AR_K.DAL.Data.TipoVentaRepository(cadenaSql));
+builder.Services.AddScoped<AR_K.BLL.Services.TipoVentaService>();
 
 var app = builder.Build();
 

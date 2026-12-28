@@ -1,0 +1,162 @@
+﻿@page "/tiposventa"
+@inject HttpClient Http
+@rendermode InteractiveServer
+
+<h3>Gestión de Tipos de Venta (CCMATINA)</h3>
+
+@if (!string.IsNullOrEmpty(mensaje))
+{
+    <div class="alert @(esError ? "alert-danger" : "alert-success") alert-dismissible fade show">
+        @mensaje
+    </div>
+}
+
+<div class="card p-3 mb-4">
+    <h5>@(editando ? "Editar Tipo de Venta" : "Registrar Nuevo Tipo de Venta")</h5>
+    <div class="row g-2">
+        <div class="col-md-5">
+            <label class="form-label">Nombre del Tipo de Venta</label>
+            <input class="form-control" @bind="tipoVentaActual.Nombre_TipoVenta" placeholder="Ej: Bazar" />
+        </div>
+        <div class="col-md-7">
+            <label class="form-label">Descripción</label>
+            <input class="form-control" @bind="tipoVentaActual.Descripcion" placeholder="Detalle del tipo de venta" />
+        </div>
+    </div>
+    <div class="mt-3">
+        <button class="btn btn-primary me-2" @onclick="GuardarTipoVenta">
+            @(editando ? "Actualizar" : "Guardar")
+        </button>
+        @if (editando)
+        {
+            <button class="btn btn-secondary" @onclick="CancelarEdicion">Cancelar</button>
+        }
+    </div>
+</div>
+
+@if (tiposVenta == null)
+{
+    <p><em>Cargando tipos de venta desde la API...</em></p>
+}
+else if (!tiposVenta.Any())
+{
+    <p>No se encontraron tipos de venta activos.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Código</th>
+                <th>Nombre del Tipo de Venta</th>
+                <th>Descripción</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var t in tiposVenta)
+            {
+                <tr>
+                    <td>@t.Id_TipoVenta</td>
+                    <td>@t.Nombre_TipoVenta</td>
+                    <td>@t.Descripcion</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning me-1" @onclick="() => PrepararEdicion(t)">Editar</button>
+                        <button class="btn btn-sm btn-danger" @onclick="() => EliminarTipoVenta(t.Id_TipoVenta)">Eliminar</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<TipoVentaViewModel>? tiposVenta;
+    private TipoVentaViewModel tipoVentaActual = new();
+    private bool editando = false;
+    private string? mensaje;
+    private bool esError = false;
+
+    protected override async Task OnInitializedAsync() => await CargarTiposVenta();
+
+    private async Task CargarTiposVenta()
+    {
+        tiposVenta = await Http.GetFromJsonAsync<List<TipoVentaViewModel>>("api/TiposVenta");
+    }
+
+    private async Task GuardarTipoVenta()
+    {
+        mensaje = null;
+        esError = false;
+
+        if (string.IsNullOrWhiteSpace(tipoVentaActual.Nombre_TipoVenta))
+        {
+            mensaje = "El nombre del tipo de venta es obligatorio.";
+            esError = true;
+            return;
+        }
+
+        var response = editando
+            ? await Http.PutAsJsonAsync($"api/TiposVenta/{tipoVentaActual.Id_TipoVenta}", tipoVentaActual)
+            : await Http.PostAsJsonAsync("api/TiposVenta", tipoVentaActual);
+
+        if (response.IsSuccessStatusCode)
+        {
+            mensaje = editando ? "Tipo de venta actualizado correctamente." : "Tipo de venta registrado correctamente.";
+            tipoVentaActual = new();
+            editando = false;
+            await CargarTiposVenta();
+        }
+        else
+        {
+            mensaje = "Ocurrió un error al guardar el tipo de venta.";
+            esError = true;
+        }
+    }
+
+    private void PrepararEdicion(TipoVentaViewModel t)
+    {
+        tipoVentaActual = new TipoVentaViewModel
+        {
+            Id_TipoVenta = t.Id_TipoVenta,
+            Nombre_TipoVenta = t.Nombre_TipoVenta,
+            Descripcion = t.Descripcion,
+            Estado = t.Estado
+        };
+        editando = true;
+        mensaje = null;
+    }
+
+    private void CancelarEdicion()
+    {
+        tipoVentaActual = new();
+        editando = false;
+        mensaje = null;
+    }
+
+    private async Task EliminarTipoVenta(int idTipoVenta)
+    {
+        mensaje = null;
+        esError = false;
+
+        var response = await Http.DeleteAsync($"api/TiposVenta/{idTipoVenta}");
+        if (response.IsSuccessStatusCode)
+        {
+            mensaje = "Tipo de venta eliminado correctamente.";
+            await CargarTiposVenta();
+        }
+        else
+        {
+            mensaje = "No se pudo eliminar el tipo de venta.";
+            esError = true;
+        }
+    }
+
+    public class TipoVentaViewModel
+    {
+        public int Id_TipoVenta { get; set; }
+        public string Nombre_TipoVenta { get; set; } = string.Empty;
+        public string? Descripcion { get; set; }
+        public bool Estado { get; set; } = true;
+    }
+}
