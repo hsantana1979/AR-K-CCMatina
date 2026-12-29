@@ -1,52 +1,58 @@
 ﻿@page "/login"
+@layout AR_K.UI.Components.Layout.EmptyLayout
 @inject HttpClient Http
+@inject NavigationManager Navigation
+@inject AR_K.UI.Services.SesionService Sesion
 @rendermode InteractiveServer
 
-<h3>Iniciar Sesión - AR-K</h3>
+<div class="card shadow-sm border-0 p-4" style="width: 100%; max-width: 400px;">
+    <div class="text-center mb-4">
+        <h3 class="fw-bold text-primary mb-0">AR-K</h3>
+        <small class="text-muted">Centro Cristiano Matina</small>
+    </div>
 
-<div class="card p-4" style="max-width: 400px;">
     <div class="mb-3">
         <label class="form-label">Usuario (Login)</label>
         <input class="form-control" @bind="loginRequest.Login" placeholder="Ej: admin" />
     </div>
     <div class="mb-3">
         <label class="form-label">Contraseña</label>
-        <input type="password" class="form-control" @bind="loginRequest.Password" />
+        <input type="password" class="form-control" @bind="loginRequest.Password" placeholder="********" />
     </div>
     <button class="btn btn-primary w-100" @onclick="IniciarSesion">Ingresar</button>
 
     @if (!string.IsNullOrEmpty(mensajeError))
     {
-        <div class="alert alert-danger mt-3">@mensajeError</div>
-    }
-    @if (usuarioAutenticado != null)
-    {
-        <div class="alert alert-success mt-3">
-            ¡Bienvenido, <strong>@usuarioAutenticado.Nombre</strong>!<br />
-            Rol: <strong>@usuarioAutenticado.Nombre_Rol</strong>
-        </div>
+        <div class="alert alert-danger mt-3 mb-0">@mensajeError</div>
     }
 </div>
 
 @code {
     private LoginModel loginRequest = new();
     private string? mensajeError;
-    private UsuarioResponse? usuarioAutenticado;
 
     private async Task IniciarSesion()
     {
         mensajeError = null;
-        usuarioAutenticado = null;
 
         var response = await Http.PostAsJsonAsync("api/Usuarios/login", loginRequest);
         if (response.IsSuccessStatusCode)
         {
-            usuarioAutenticado = await response.Content.ReadFromJsonAsync<UsuarioResponse>();
+            var usuario = await response.Content.ReadFromJsonAsync<UsuarioResponse>();
+            if (usuario != null)
+            {
+                Sesion.IniciarSesion(
+                    usuario.Cedula_Usuario,
+                    usuario.Nombre,
+                    usuario.Login,
+                    usuario.Nombre_Rol ?? "Usuario"
+                );
+                Navigation.NavigateTo("/");
+                return;
+            }
         }
-        else
-        {
-            mensajeError = "Usuario o contraseña incorrectos.";
-        }
+
+        mensajeError = "Usuario o contraseña incorrectos.";
     }
 
     public class LoginModel

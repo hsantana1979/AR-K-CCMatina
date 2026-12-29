@@ -1,0 +1,180 @@
+﻿@page "/reportes/bitacora-movimientos"
+@inject HttpClient Http
+@inject IJSRuntime JS
+@rendermode InteractiveServer
+
+<h3>Fiscalización y Bitácora de Movimientos</h3>
+
+@if (!string.IsNullOrEmpty(mensajeError))
+{
+    <div class="alert alert-danger">@mensajeError</div>
+}
+
+<div class="card p-3 mb-4 d-print-none">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label">Módulo / Tabla</label>
+            <select class="form-select" @bind="filtroTabla">
+                <option value="">Todos</option>
+                <option value="TB_Ingresos">Ingresos</option>
+                <option value="TB_Gastos">Gastos / Egresos</option>
+                <option value="TB_Proyectos">Proyectos</option>
+                <option value="TB_Miembros">Miembros</option>
+                <option value="TB_Usuarios">Usuarios</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Acción</label>
+            <select class="form-select" @bind="filtroAccion">
+                <option value="">Todas</option>
+                <option value="INSERTAR">Inserción</option>
+                <option value="ACTUALIZAR">Modificación</option>
+                <option value="ELIMINAR">Baja / Eliminación</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Usuario</label>
+            <select class="form-select" @bind="filtroUsuario">
+                <option value="">Todos los usuarios</option>
+                @if (usuarios != null)
+                {
+                    @foreach (var u in usuarios)
+                    {
+                        <option value="@u.Cedula_Usuario">@u.Nombre</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Fecha Inicio</label>
+            <input type="date" class="form-control" @bind="fechaInicio" />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Fecha Fin</label>
+            <input type="date" class="form-control" @bind="fechaFin" />
+        </div>
+    </div>
+    <div class="mt-3 d-flex gap-2">
+        <button class="btn btn-primary" @onclick="Consultar">Consultar</button>
+        <button class="btn btn-outline-secondary" @onclick="Limpiar">Limpiar Filtros</button>
+        <button class="btn btn-outline-danger" @onclick="Imprimir">Imprimir / PDF</button>
+    </div>
+</div>
+
+@if (registros == null)
+{
+    <p><em>Cargando bitácora de movimientos...</em></p>
+}
+else if (!registros.Any())
+{
+    <div class="alert alert-info">No se encontraron movimientos con los filtros seleccionados.</div>
+}
+else
+{
+    <table class="table table-striped table-hover">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Fecha y Hora</th>
+                <th>Tabla</th>
+                <th>Acción</th>
+                <th>Usuario</th>
+                <th>Detalle</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in registros)
+            {
+                <tr>
+                    <td>@r.Cod_Bit_Mov</td>
+                    <td>@r.Fecha_Mov.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                    <td>@r.Tabla</td>
+                    <td>
+                        <span class="badge @ObtenerClaseBadge(r.Accion)">@r.Accion</span>
+                    </td>
+                    <td>@(r.Nombre_Usuario ?? r.Cedula_Usuario)</td>
+                    <td>@r.Detalle</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<BitacoraVM>? registros;
+    private List<UsuarioVM>? usuarios;
+    private string filtroTabla = string.Empty;
+    private string filtroAccion = string.Empty;
+    private string filtroUsuario = string.Empty;
+    private DateTime? fechaInicio = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+    private DateTime? fechaFin = DateTime.Today;
+    private string? mensajeError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        usuarios = await Http.GetFromJsonAsync<List<UsuarioVM>>("api/Usuarios");
+        await Consultar();
+    }
+
+    private async Task Consultar()
+    {
+        mensajeError = null;
+        if (fechaInicio.HasValue && fechaFin.HasValue && fechaInicio > fechaFin)
+        {
+            mensajeError = "La fecha de inicio no puede ser mayor que la fecha fin.";
+            return;
+        }
+
+        var query = "api/Bitacoras?tipo=movimientos";
+        if (!string.IsNullOrWhiteSpace(filtroTabla))
+            query += $"&tabla={Uri.EscapeDataString(filtroTabla)}";
+        if (!string.IsNullOrWhiteSpace(filtroAccion))
+            query += $"&accion={Uri.EscapeDataString(filtroAccion)}";
+        if (!string.IsNullOrWhiteSpace(filtroUsuario))
+            query += $"&cedulaUsuario={Uri.EscapeDataString(filtroUsuario)}";
+        if (fechaInicio.HasValue)
+            query += $"&fechaInicio={fechaInicio.Value:yyyy-MM-dd}";
+        if (fechaFin.HasValue)
+            query += $"&fechaFin={fechaFin.Value:yyyy-MM-dd}";
+
+        registros = await Http.GetFromJsonAsync<List<BitacoraVM>>(query);
+    }
+
+    private async Task Limpiar()
+    {
+        filtroTabla = string.Empty;
+        filtroAccion = string.Empty;
+        filtroUsuario = string.Empty;
+        fechaInicio = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+        fechaFin = DateTime.Today;
+        await Consultar();
+    }
+
+    private async Task Imprimir() => await JS.InvokeVoidAsync("window.print");
+
+    private string ObtenerClaseBadge(string? accion) => accion?.ToUpper() switch
+    {
+        "INSERTAR" => "bg-success",
+        "ACTUALIZAR" => "bg-warning text-dark",
+        "ELIMINAR" => "bg-danger",
+        _ => "bg-secondary"
+    };
+
+    public class BitacoraVM
+    {
+        public int Cod_Bit_Mov { get; set; }
+        public string Cedula_Usuario { get; set; } = string.Empty;
+        public string? Nombre_Usuario { get; set; }
+        public DateTime Fecha_Mov { get; set; }
+        public string? Accion { get; set; }
+        public string? Tabla { get; set; }
+        public string? Direccion_IP { get; set; }
+        public string? Detalle { get; set; }
+    }
+
+    public class UsuarioVM
+    {
+        public string Cedula_Usuario { get; set; } = string.Empty;
+        public string Nombre { get; set; } = string.Empty;
+    }
+}

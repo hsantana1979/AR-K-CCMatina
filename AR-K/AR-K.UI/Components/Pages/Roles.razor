@@ -1,54 +1,243 @@
 ﻿@page "/roles"
 @inject HttpClient Http
+@rendermode InteractiveServer
 
-<h3>Roles del Sistema (CCMATINA)</h3>
+<h3>Roles y Permisos</h3>
+<p class="text-muted">Organice los roles y configure los permisos de cada módulo.</p>
 
-@if (roles == null)
+@if (!string.IsNullOrEmpty(mensaje))
 {
-    <p><em>Cargando roles desde la API...</em></p>
+    <div class="alert @(esError ? "alert-danger" : "alert-success") alert-dismissible fade show">
+        @mensaje
+    </div>
 }
-else if (!roles.Any())
-{
-    <p>No se encontraron roles activos.</p>
-}
-else
-{
-    <table class="table table-striped">
-        <thead>
-            <tr>
-                <th>Código</th>
-                <th>Nombre del Rol</th>
-                <th>Descripción</th>
-                <th>Estado</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var rol in roles)
+
+<div class="row g-3">
+    <div class="col-md-5">
+        <div class="card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">Roles</h5>
+                <button class="btn btn-success btn-sm" @onclick="NuevoRol">+ Nuevo Rol</button>
+            </div>
+
+            <input type="search" class="form-control mb-3" @bind="busqueda" @bind:event="oninput" placeholder="Buscar por nombre..." />
+
+            @if (roles == null)
             {
-                <tr>
-                    <td>@rol.Cod_Rol</td>
-                    <td>@rol.Nombre_Rol</td>
-                    <td>@rol.Descripcion</td>
-                    <td>@(rol.Estado ? "Activo" : "Inactivo")</td>
-                </tr>
+                <p><em>Cargando roles...</em></p>
             }
-        </tbody>
-    </table>
-}
+            else if (!RolesFiltrados.Any())
+            {
+                <div class="alert alert-info mb-0">No se encontraron roles.</div>
+            }
+            else
+            {
+                <div class="list-group">
+                    @foreach (var r in RolesFiltrados)
+                    {
+                        var seleccionado = rolSeleccionado?.Cod_Rol == r.Cod_Rol && !esNuevo;
+                        <div class="list-group-item list-group-item-action d-flex justify-content-between align-items-center @(seleccionado ? "active" : "")"
+                             style="cursor: pointer;"
+                             @onclick="() => SeleccionarRol(r)">
+                            <div>
+                                <div class="fw-bold">@r.Nombre_Rol</div>
+                                <small class="@(seleccionado ? "text-light" : "text-muted")">
+                                    @(r.Estado ? "Activo" : "Inactivo")
+                                </small>
+                            </div>
+                            <div class="d-flex gap-1" @onclick:stopPropagation="true">
+                                <button class="btn btn-sm @(seleccionado ? "btn-light" : "btn-outline-primary")" @onclick="() => SeleccionarRol(r)">Editar</button>
+                                @if (r.Estado)
+                                {
+                                    <button class="btn btn-sm @(seleccionado ? "btn-warning" : "btn-outline-warning")" @onclick="() => CambiarEstado(r, false)">Deshabilitar</button>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-sm @(seleccionado ? "btn-success" : "btn-outline-success")" @onclick="() => CambiarEstado(r, true)">Activar</button>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="card p-3">
+            @if (rolSeleccionado == null)
+            {
+                <div class="text-muted p-4 text-center">
+                    Seleccione un rol de la lista o haga clic en <strong>+ Nuevo Rol</strong> para editarlo.
+                </div>
+            }
+            else
+            {
+                <h5 class="mb-3">@(esNuevo ? "Nuevo Rol" : $"Permisos · {rolSeleccionado.Nombre_Rol}")</h5>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-md-5">
+                        <label class="form-label">Nombre del Rol</label>
+                        <input class="form-control" @bind="rolSeleccionado.Nombre_Rol" placeholder="Ej: Auditor" />
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label">Descripción</label>
+                        <input class="form-control" @bind="rolSeleccionado.Descripcion" placeholder="Descripción breve del alcance del rol" />
+                    </div>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    @foreach (var mod in modulos)
+                    {
+                        var p = permisos[mod];
+                        <div class="col-md-6">
+                            <div class="border rounded p-2">
+                                <div class="fw-semibold small mb-1">@mod</div>
+                                <div class="d-flex flex-wrap gap-3 small">
+                                    <label><input type="checkbox" class="form-check-input me-1" @bind="p.Ver" /> Ver</label>
+                                    <label><input type="checkbox" class="form-check-input me-1" @bind="p.Crear" /> Crear</label>
+                                    <label><input type="checkbox" class="form-check-input me-1" @bind="p.Editar" /> Editar</label>
+                                    <label><input type="checkbox" class="form-check-input me-1" @bind="p.Eliminar" /> Eliminar</label>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <button class="btn btn-secondary" @onclick="Cancelar">Cancelar</button>
+                    <button class="btn btn-primary" @onclick="Guardar">Guardar Cambios</button>
+                </div>
+            }
+        </div>
+    </div>
+</div>
 
 @code {
-    private List<RolViewModel>? roles;
+    private List<RolVM>? roles;
+    private RolVM? rolSeleccionado;
+    private bool esNuevo;
+    private string busqueda = string.Empty;
+    private string? mensaje;
+    private bool esError;
+
+    private readonly string[] modulos = { "Inicio", "Seguridad", "Catálogos", "Ingresos", "Egresos", "Reportes" };
+    private Dictionary<string, PermisoModulo> permisos = new();
+
+    private IEnumerable<RolVM> RolesFiltrados =>
+        roles == null
+            ? Enumerable.Empty<RolVM>()
+            : string.IsNullOrWhiteSpace(busqueda)
+                ? roles
+                : roles.Where(r => r.Nombre_Rol.Contains(busqueda.Trim(), StringComparison.OrdinalIgnoreCase));
 
     protected override async Task OnInitializedAsync()
     {
-        roles = await Http.GetFromJsonAsync<List<RolViewModel>>("api/Roles");
+        InicializarPermisosPorDefecto(string.Empty);
+        await CargarRoles();
     }
 
-    public class RolViewModel
+    private async Task CargarRoles()
+    {
+        roles = await Http.GetFromJsonAsync<List<RolVM>>("api/Roles");
+    }
+
+    private void NuevoRol()
+    {
+        rolSeleccionado = new RolVM { Estado = true };
+        esNuevo = true;
+        mensaje = null;
+        InicializarPermisosPorDefecto("Consulta");
+    }
+
+    private void SeleccionarRol(RolVM r)
+    {
+        rolSeleccionado = new RolVM
+        {
+            Cod_Rol = r.Cod_Rol,
+            Nombre_Rol = r.Nombre_Rol,
+            Descripcion = r.Descripcion,
+            Estado = r.Estado
+        };
+        esNuevo = false;
+        mensaje = null;
+        InicializarPermisosPorDefecto(r.Nombre_Rol);
+    }
+
+    private void Cancelar()
+    {
+        rolSeleccionado = null;
+        esNuevo = false;
+    }
+
+    private void InicializarPermisosPorDefecto(string nombreRol)
+    {
+        permisos = new Dictionary<string, PermisoModulo>();
+        var rol = nombreRol.ToLowerInvariant();
+
+        foreach (var m in modulos)
+        {
+            if (rol.Contains("admin"))
+                permisos[m] = new PermisoModulo { Ver = true, Crear = true, Editar = true, Eliminar = true };
+            else if (rol.Contains("tesor"))
+                permisos[m] = new PermisoModulo { Ver = m != "Seguridad", Crear = m is "Ingresos" or "Egresos" or "Catálogos", Editar = m is "Ingresos" or "Egresos" or "Catálogos", Eliminar = false };
+            else
+                permisos[m] = new PermisoModulo { Ver = m is "Inicio" or "Reportes", Crear = false, Editar = false, Eliminar = false };
+        }
+    }
+
+    private async Task Guardar()
+    {
+        if (rolSeleccionado == null || string.IsNullOrWhiteSpace(rolSeleccionado.Nombre_Rol))
+        {
+            mensaje = "Debe ingresar el nombre del rol.";
+            esError = true;
+            return;
+        }
+
+        HttpResponseMessage response = esNuevo
+            ? await Http.PostAsJsonAsync("api/Roles", rolSeleccionado)
+            : await Http.PutAsJsonAsync($"api/Roles/{rolSeleccionado.Cod_Rol}", rolSeleccionado);
+
+        if (response.IsSuccessStatusCode)
+        {
+            mensaje = esNuevo ? "Rol creado correctamente." : "Rol actualizado correctamente.";
+            esError = false;
+            await CargarRoles();
+            if (esNuevo) rolSeleccionado = null;
+            esNuevo = false;
+        }
+        else
+        {
+            mensaje = "No se pudo guardar el rol.";
+            esError = true;
+        }
+    }
+
+    private async Task CambiarEstado(RolVM r, bool nuevoEstado)
+    {
+        var response = await Http.PutAsync($"api/Roles/{r.Cod_Rol}/estado?estado={nuevoEstado}", null);
+        if (response.IsSuccessStatusCode)
+        {
+            mensaje = nuevoEstado ? "Rol activado." : "Rol deshabilitado.";
+            esError = false;
+            await CargarRoles();
+        }
+    }
+
+    public class RolVM
     {
         public int Cod_Rol { get; set; }
         public string Nombre_Rol { get; set; } = string.Empty;
         public string? Descripcion { get; set; }
-        public bool Estado { get; set; }
+        public bool Estado { get; set; } = true;
+    }
+
+    public class PermisoModulo
+    {
+        public bool Ver { get; set; }
+        public bool Crear { get; set; }
+        public bool Editar { get; set; }
+        public bool Eliminar { get; set; }
     }
 }

@@ -22,7 +22,7 @@ public class UsuarioRepository
             SELECT u.Cedula_Usuario, u.Nombre, u.Login, u.Cod_Rol, r.Nombre_Rol, u.Estado
             FROM TB_Usuarios u
             INNER JOIN TB_Roles r ON u.Cod_Rol = r.Cod_Rol
-            WHERE u.Estado = 1";
+            ORDER BY u.Nombre";
 
         using var comando = new SqlCommand(query, conexion);
         using var reader = await comando.ExecuteReaderAsync();
@@ -73,5 +73,64 @@ public class UsuarioRepository
         }
 
         return null;
+    }
+
+    public async Task CrearAsync(Usuario usuario)
+    {
+        using var conexion = new SqlConnection(_cadenaSql);
+        await conexion.OpenAsync();
+
+        var query = @"
+            INSERT INTO TB_Usuarios (Cedula_Usuario, Nombre, Login, Password, Cod_Rol, Estado)
+            VALUES (@Cedula, @Nombre, @Login, @Password, @CodRol, @Estado)";
+
+        using var comando = new SqlCommand(query, conexion);
+        comando.Parameters.AddWithValue("@Cedula", usuario.Cedula_Usuario);
+        comando.Parameters.AddWithValue("@Nombre", usuario.Nombre);
+        comando.Parameters.AddWithValue("@Login", usuario.Login);
+        comando.Parameters.AddWithValue("@Password", usuario.Password ?? string.Empty);
+        comando.Parameters.AddWithValue("@CodRol", usuario.Cod_Rol);
+        comando.Parameters.AddWithValue("@Estado", usuario.Estado);
+
+        await comando.ExecuteNonQueryAsync();
+    }
+
+    public async Task ActualizarAsync(Usuario usuario)
+    {
+        using var conexion = new SqlConnection(_cadenaSql);
+        await conexion.OpenAsync();
+
+        var actualizarPassword = !string.IsNullOrWhiteSpace(usuario.Password);
+        var query = actualizarPassword
+            ? @"UPDATE TB_Usuarios
+                SET Nombre = @Nombre, Login = @Login, Password = @Password, Cod_Rol = @CodRol, Estado = @Estado
+                WHERE Cedula_Usuario = @Cedula"
+            : @"UPDATE TB_Usuarios
+                SET Nombre = @Nombre, Login = @Login, Cod_Rol = @CodRol, Estado = @Estado
+                WHERE Cedula_Usuario = @Cedula";
+
+        using var comando = new SqlCommand(query, conexion);
+        comando.Parameters.AddWithValue("@Cedula", usuario.Cedula_Usuario);
+        comando.Parameters.AddWithValue("@Nombre", usuario.Nombre);
+        comando.Parameters.AddWithValue("@Login", usuario.Login);
+        comando.Parameters.AddWithValue("@CodRol", usuario.Cod_Rol);
+        comando.Parameters.AddWithValue("@Estado", usuario.Estado);
+        if (actualizarPassword)
+            comando.Parameters.AddWithValue("@Password", usuario.Password!);
+
+        await comando.ExecuteNonQueryAsync();
+    }
+
+    public async Task CambiarEstadoAsync(string cedula, bool estado)
+    {
+        using var conexion = new SqlConnection(_cadenaSql);
+        await conexion.OpenAsync();
+
+        var query = "UPDATE TB_Usuarios SET Estado = @Estado WHERE Cedula_Usuario = @Cedula";
+        using var comando = new SqlCommand(query, conexion);
+        comando.Parameters.AddWithValue("@Cedula", cedula);
+        comando.Parameters.AddWithValue("@Estado", estado);
+
+        await comando.ExecuteNonQueryAsync();
     }
 }

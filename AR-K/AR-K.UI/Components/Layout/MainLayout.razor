@@ -1,13 +1,30 @@
 ﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject AR_K.UI.Services.SesionService Sesion
+@inject HttpClient Http
+@inject NavigationManager Navigation
 
 <div class="page">
-    <div class="sidebar">
+    <div class="sidebar d-print-none">
         <NavMenu />
     </div>
 
     <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+        <div class="top-row px-4 d-print-none d-flex justify-content-between align-items-center">
+            <span class="text-muted small">
+                @DateTime.Now.ToString("dd MMM yyyy · hh:mm tt")
+            </span>
+            <div class="d-flex align-items-center gap-3">
+                @if (Sesion.EstaAutenticado)
+                {
+                    <span class="small fw-semibold text-dark">
+                        @Sesion.Nombre · <span class="badge bg-primary-subtle text-primary">@Sesion.Rol</span>
+                    </span>
+                }
+                <button class="btn btn-sm btn-outline-danger" @onclick="CerrarSesionAsync">
+                    Cerrar sesión
+                </button>
+            </div>
         </div>
 
         <article class="content px-4">
@@ -21,3 +38,38 @@
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Sesion.OnChange += StateHasChanged;
+    }
+
+    private async Task CerrarSesionAsync()
+    {
+        if (Sesion.EstaAutenticado)
+        {
+            try
+            {
+                await Http.PostAsJsonAsync("api/Usuarios/logout", new
+                {
+                    Cedula_Usuario = Sesion.Cedula,
+                    Login = Sesion.Login,
+                    Rol = Sesion.Rol
+                });
+            }
+            catch
+            {
+                // Si la API no responde, igual cerramos sesión localmente
+            }
+        }
+
+        Sesion.CerrarSesion();
+        Navigation.NavigateTo("/login");
+    }
+
+    public void Dispose()
+    {
+        Sesion.OnChange -= StateHasChanged;
+    }
+}

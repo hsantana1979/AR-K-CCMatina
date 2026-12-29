@@ -12,6 +12,8 @@ builder.Services.AddScoped(sp => new HttpClient
     BaseAddress = new Uri("https://localhost:7120/")
 });
 
+builder.Services.AddScoped<AR_K.UI.Services.SesionService>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

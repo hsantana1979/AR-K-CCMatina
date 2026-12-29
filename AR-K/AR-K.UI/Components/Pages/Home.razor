@@ -1,7 +1,255 @@
 ﻿@page "/"
+@inject HttpClient Http
+@rendermode InteractiveServer
 
-<PageTitle>Home</PageTitle>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="mb-0 fw-bold">Panel financiero</h3>
+        <small class="text-muted">Resumen de la gestión financiera del Centro Cristiano Matina.</small>
+    </div>
+    <span class="badge bg-light text-dark border px-3 py-2 fs-6">
+        @DateTime.Today.ToString("MMMM 'de' yyyy", new System.Globalization.CultureInfo("es-CR"))
+    </span>
+</div>
 
-<h1>Hello, world!</h1>
+@if (cargando)
+{
+    <p><em>Cargando métricas del panel principal...</em></p>
+}
+else
+{
+    <!-- 4 Tarjetas KPI -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small mb-1">Total Ingresos del Mes</div>
+                    <div class="fs-4 fw-bold text-success">₡@ingresosMes.ToString("N2")</div>
+                    <div class="text-muted small">Ingresos registrados este mes</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small mb-1">Total Egresos del Mes</div>
+                    <div class="fs-4 fw-bold text-danger">₡@egresosMes.ToString("N2")</div>
+                    <div class="text-muted small">Egresos registrados este mes</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small mb-1">Saldo Actual Disponible</div>
+                    <div class="fs-4 fw-bold text-primary">₡@saldoDisponible.ToString("N2")</div>
+                    <div class="text-muted small">Balance acumulado total</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <div class="text-muted small mb-1">Miembros Activos</div>
+                    <div class="fs-4 fw-bold text-dark">@miembrosActivos</div>
+                    <div class="text-muted small">En el catálogo de miembros</div>
+                </div>
+            </div>
+        </div>
+    </div>
 
-Welcome to your new app.
+    <!-- Gráfico comparativo Ingresos vs Egresos (Últimos 6 meses) -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="mb-0 fw-bold">Ingresos vs. Egresos</h5>
+                    <small class="text-muted">Comparativo mensual de los últimos 6 meses</small>
+                </div>
+                <div class="small">
+                    <span class="badge bg-success me-2">&nbsp;</span>Ingresos
+                    <span class="badge bg-danger ms-3 me-2">&nbsp;</span>Egresos
+                </div>
+            </div>
+
+            <div class="d-flex align-items-end justify-content-around pt-3" style="height: 220px; border-bottom: 1px solid #dee2e6;">
+                @foreach (var mes in comparativoMensual)
+                {
+                    var altoIng = maximoMensual > 0 ? Math.Max(4, (int)(mes.Ingresos / maximoMensual * 170)) : 4;
+                    var altoEgr = maximoMensual > 0 ? Math.Max(4, (int)(mes.Egresos / maximoMensual * 170)) : 4;
+                    <div class="text-center" style="width: 12%;">
+                        <div class="d-flex align-items-end justify-content-center gap-1" style="height: 180px;">
+                            <div class="bg-success rounded-top" style="width: 24px; height: @(altoIng)px;" title="Ingresos: ₡@mes.Ingresos.ToString("N2")"></div>
+                            <div class="bg-danger rounded-top" style="width: 24px; height: @(altoEgr)px;" title="Egresos: ₡@mes.Egresos.ToString("N2")"></div>
+                        </div>
+                        <div class="small text-muted mt-1">@mes.Etiqueta</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Últimos Movimientos -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="mb-0 fw-bold">Últimos Movimientos</h5>
+                    <small class="text-muted">Actividad reciente de ingresos y egresos</small>
+                </div>
+                <a href="/reportes/ingresos" class="btn btn-sm btn-outline-primary">Ver reportes →</a>
+            </div>
+
+            @if (!ultimosMovimientos.Any())
+            {
+                <div class="alert alert-info mb-0">No hay movimientos registrados todavía.</div>
+            }
+            else
+            {
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Tipo</th>
+                            <th>Detalle</th>
+                            <th class="text-end">Monto</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var m in ultimosMovimientos)
+                        {
+                            <tr>
+                                <td>@m.Fecha.ToString("dd MMM yyyy")</td>
+                                <td>
+                                    <span class="badge @(m.EsIngreso ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger")">
+                                        @(m.EsIngreso ? "● Ingreso" : "● Egreso")
+                                    </span>
+                                </td>
+                                <td>@m.Detalle</td>
+                                <td class="text-end fw-semibold @(m.EsIngreso ? "text-success" : "text-danger")">
+                                    @(m.EsIngreso ? "+" : "-")₡@m.Monto.ToString("N2")
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private bool cargando = true;
+    private decimal ingresosMes;
+    private decimal egresosMes;
+    private decimal saldoDisponible;
+    private int miembrosActivos;
+    private decimal maximoMensual;
+    private List<MesComparativo> comparativoMensual = new();
+    private List<MovimientoResumen> ultimosMovimientos = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var ingresos = await Http.GetFromJsonAsync<List<IngresoVM>>("api/Ingresos") ?? new();
+            var gastos = await Http.GetFromJsonAsync<List<GastoVM>>("api/Gastos") ?? new();
+            var miembros = await Http.GetFromJsonAsync<List<MiembroVM>>("api/Miembros") ?? new();
+
+            var hoy = DateTime.Today;
+
+            // KPIs
+            ingresosMes = ingresos
+                .Where(i => i.Fecha.Year == hoy.Year && i.Fecha.Month == hoy.Month)
+                .Sum(i => i.Monto);
+
+            egresosMes = gastos
+                .Where(g => g.Fecha.Year == hoy.Year && g.Fecha.Month == hoy.Month)
+                .Sum(g => g.Monto);
+
+            saldoDisponible = ingresos.Sum(i => i.Monto) - gastos.Sum(g => g.Monto);
+            miembrosActivos = miembros.Count(m => m.Estado);
+
+            // Gráfico últimos 6 meses
+            var cultura = new System.Globalization.CultureInfo("es-CR");
+            comparativoMensual = new List<MesComparativo>();
+            for (int i = 5; i >= 0; i--)
+            {
+                var fechaMes = new DateTime(hoy.Year, hoy.Month, 1).AddMonths(-i);
+                var sumIng = ingresos
+                    .Where(x => x.Fecha.Year == fechaMes.Year && x.Fecha.Month == fechaMes.Month)
+                    .Sum(x => x.Monto);
+                var sumEgr = gastos
+                    .Where(x => x.Fecha.Year == fechaMes.Year && x.Fecha.Month == fechaMes.Month)
+                    .Sum(x => x.Monto);
+
+                comparativoMensual.Add(new MesComparativo
+                {
+                    Etiqueta = fechaMes.ToString("MMM", cultura),
+                    Ingresos = sumIng,
+                    Egresos = sumEgr
+                });
+            }
+            maximoMensual = comparativoMensual.SelectMany(m => new[] { m.Ingresos, m.Egresos }).DefaultIfEmpty(0).Max();
+
+            // Últimos 6 movimientos combinados
+            ultimosMovimientos = ingresos
+                .Select(i => new MovimientoResumen
+                {
+                    Fecha = i.Fecha,
+                    EsIngreso = true,
+                    Detalle = string.IsNullOrWhiteSpace(i.Detalle) ? i.Tipo_Ingreso : i.Detalle,
+                    Monto = i.Monto
+                })
+                .Concat(gastos.Select(g => new MovimientoResumen
+                {
+                    Fecha = g.Fecha,
+                    EsIngreso = false,
+                    Detalle = string.IsNullOrWhiteSpace(g.Detalle) ? "Egreso registrado" : g.Detalle,
+                    Monto = g.Monto
+                }))
+                .OrderByDescending(m => m.Fecha)
+                .Take(6)
+                .ToList();
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+
+    public class IngresoVM
+    {
+        public DateTime Fecha { get; set; }
+        public string Tipo_Ingreso { get; set; } = string.Empty;
+        public string? Detalle { get; set; }
+        public decimal Monto { get; set; }
+    }
+
+    public class GastoVM
+    {
+        public DateTime Fecha { get; set; }
+        public string? Detalle { get; set; }
+        public decimal Monto { get; set; }
+    }
+
+    public class MiembroVM
+    {
+        public bool Estado { get; set; }
+    }
+
+    public class MesComparativo
+    {
+        public string Etiqueta { get; set; } = string.Empty;
+        public decimal Ingresos { get; set; }
+        public decimal Egresos { get; set; }
+    }
+
+    public class MovimientoResumen
+    {
+        public DateTime Fecha { get; set; }
+        public bool EsIngreso { get; set; }
+        public string Detalle { get; set; } = string.Empty;
+        public decimal Monto { get; set; }
+    }
+}

@@ -24,6 +24,8 @@ builder.Services.AddScoped(sp => new AR_K.DAL.Data.IngresoRepository(cadenaSql))
 builder.Services.AddScoped<AR_K.BLL.Services.IngresoService>();
 builder.Services.AddScoped(sp => new AR_K.DAL.Data.GastoRepository(cadenaSql));
 builder.Services.AddScoped<AR_K.BLL.Services.GastoService>();
+builder.Services.AddScoped(sp => new AR_K.DAL.Data.BitacoraRepository(cadenaSql));
+builder.Services.AddScoped<AR_K.BLL.Services.BitacoraService>();
 
 var app = builder.Build();
 
