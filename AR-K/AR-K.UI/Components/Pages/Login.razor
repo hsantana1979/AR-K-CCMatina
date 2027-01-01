@@ -41,11 +41,27 @@
             var usuario = await response.Content.ReadFromJsonAsync<UsuarioResponse>();
             if (usuario != null)
             {
+                List<string> modulosPermitidos = new();
+                try
+                {
+                    var modulos = await Http.GetFromJsonAsync<List<string>>($"api/Roles/{usuario.Cod_Rol}/modulos");
+                    if (modulos != null)
+                    {
+                        modulosPermitidos = modulos;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    mensajeError = $"Error cargando módulos del rol {usuario.Cod_Rol}: {ex.Message}";
+                    return;
+                }
+
                 Sesion.IniciarSesion(
                     usuario.Cedula_Usuario,
                     usuario.Nombre,
                     usuario.Login,
-                    usuario.Nombre_Rol ?? "Usuario"
+                    usuario.Nombre_Rol ?? "Usuario",
+                    modulosPermitidos
                 );
                 Navigation.NavigateTo("/");
                 return;

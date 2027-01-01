@@ -1,4 +1,5 @@
-﻿using Microsoft.Data.SqlClient;
+﻿using System.Data;
+using Microsoft.Data.SqlClient;
 using AR_K.DAL.Models;
 
 namespace AR_K.DAL.Data;
@@ -81,6 +82,42 @@ public class RolRepository
         using var comando = new SqlCommand(query, conexion);
         comando.Parameters.AddWithValue("@CodRol", codRol);
         comando.Parameters.AddWithValue("@Estado", estado);
+
+        await comando.ExecuteNonQueryAsync();
+    }
+
+    public async Task<List<string>> ObtenerModulosPorRolAsync(int codRol)
+    {
+        var modulos = new List<string>();
+        using var conexion = new SqlConnection(_cadenaSql);
+        await conexion.OpenAsync();
+
+        var query = "SELECT Modulo FROM dbo.TB_Rol_Modulos WHERE Cod_Rol = @CodRol ORDER BY Modulo";
+        using var comando = new SqlCommand(query, conexion);
+        comando.Parameters.AddWithValue("@CodRol", codRol);
+
+        using var reader = await comando.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            modulos.Add(reader.GetString(0));
+        }
+
+        return modulos;
+    }
+
+    public async Task GuardarModulosAsync(int codRol, List<string> modulos)
+    {
+        using var conexion = new SqlConnection(_cadenaSql);
+        await conexion.OpenAsync();
+
+        var modulosTexto = string.Join(",", modulos ?? new List<string>());
+
+        using var comando = new SqlCommand("dbo.SP_GuardarPermisosRol", conexion)
+        {
+            CommandType = CommandType.StoredProcedure
+        };
+        comando.Parameters.AddWithValue("@Cod_Rol", codRol);
+        comando.Parameters.AddWithValue("@Modulos", modulosTexto);
 
         await comando.ExecuteNonQueryAsync();
     }

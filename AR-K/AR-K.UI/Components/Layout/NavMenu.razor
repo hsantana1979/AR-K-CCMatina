@@ -1,4 +1,6 @@
-﻿@rendermode InteractiveServer
+﻿@implements IDisposable
+@inject AR_K.UI.Services.SesionService Sesion
+@rendermode InteractiveServer
 
 <div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
@@ -12,116 +14,137 @@
     <nav class="nav flex-column px-2 pt-2">
 
         <!-- INICIO -->
-        <div class="nav-item mb-1">
-            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Inicio
-            </NavLink>
-        </div>
+        @if (Sesion.TieneAcceso("Inicio"))
+        {
+            <div class="nav-item mb-1">
+                <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                    <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Inicio
+                </NavLink>
+            </div>
+        }
 
         <!-- SEGURIDAD -->
-        <div class="nav-item mb-1">
-            <button class="nav-link w-100 text-start border-0 bg-transparent d-flex justify-content-between align-items-center"
-                    @onclick="() => abrirSeguridad = !abrirSeguridad">
-                <span>Seguridad</span>
-                <span>@(abrirSeguridad ? "▾" : "▸")</span>
-            </button>
-            @if (abrirSeguridad)
-            {
-                <div class="ps-3">
-                    <NavLink class="nav-link py-1" href="roles">Roles y Permisos</NavLink>
-                    <NavLink class="nav-link py-1" href="usuarios">Usuarios</NavLink>
-                </div>
-            }
-        </div>
+        @if (Sesion.TieneAcceso("Seguridad"))
+        {
+            <div class="nav-item mb-1">
+                <button class="nav-link w-100 text-start border-0 bg-transparent d-flex justify-content-between align-items-center"
+                        @onclick="() => abrirSeguridad = !abrirSeguridad">
+                    <span>Seguridad</span>
+                    <span>@(abrirSeguridad ? "▾" : "▸")</span>
+                </button>
+                @if (abrirSeguridad)
+                {
+                    <div class="ps-3">
+                        <NavLink class="nav-link py-1" href="roles">Roles y Permisos</NavLink>
+                        <NavLink class="nav-link py-1" href="usuarios">Usuarios</NavLink>
+                    </div>
+                }
+            </div>
+        }
 
         <!-- CATÁLOGOS -->
-        <div class="nav-item mb-1">
-            <button class="nav-link w-100 text-start border-0 bg-transparent d-flex justify-content-between align-items-center"
-                    @onclick="() => abrirCatalogos = !abrirCatalogos">
-                <span>Catálogos</span>
-                <span>@(abrirCatalogos ? "▾" : "▸")</span>
-            </button>
-            @if (abrirCatalogos)
-            {
-                <div class="ps-3">
-                    <NavLink class="nav-link py-1" href="miembros">Miembros</NavLink>
-                    <NavLink class="nav-link py-1" href="proyectos">Proyectos</NavLink>
-                    <NavLink class="nav-link py-1" href="categorias">Categorías</NavLink>
-                    <NavLink class="nav-link py-1" href="tiposventa">Tipos de Venta</NavLink>
-                </div>
-            }
-        </div>
+        @if (Sesion.TieneAcceso("Catálogos"))
+        {
+            <div class="nav-item mb-1">
+                <button class="nav-link w-100 text-start border-0 bg-transparent d-flex justify-content-between align-items-center"
+                        @onclick="() => abrirCatalogos = !abrirCatalogos">
+                    <span>Catálogos</span>
+                    <span>@(abrirCatalogos ? "▾" : "▸")</span>
+                </button>
+                @if (abrirCatalogos)
+                {
+                    <div class="ps-3">
+                        <NavLink class="nav-link py-1" href="miembros">Miembros</NavLink>
+                        <NavLink class="nav-link py-1" href="proyectos">Proyectos</NavLink>
+                        <NavLink class="nav-link py-1" href="categorias">Categorías</NavLink>
+                        <NavLink class="nav-link py-1" href="tiposventa">Tipos de Venta</NavLink>
+                    </div>
+                }
+            </div>
+        }
 
         <!-- INGRESOS -->
-        <div class="nav-item mb-1">
-            <button class="nav-link w-100 text-start border-0 bg-transparent d-flex justify-content-between align-items-center"
-                    @onclick="() => abrirIngresos = !abrirIngresos">
-                <span>Ingresos</span>
-                <span>@(abrirIngresos ? "▾" : "▸")</span>
-            </button>
-            @if (abrirIngresos)
-            {
-                <div class="ps-3">
-                    <NavLink class="nav-link py-1" href="ingresos/diezmos">Diezmos</NavLink>
-                    <NavLink class="nav-link py-1" href="ingresos/ofrendas">Ofrendas</NavLink>
-                    <NavLink class="nav-link py-1" href="ingresos/proyectos">Ing. Proyectos</NavLink>
-                    <NavLink class="nav-link py-1" href="ingresos/ventas">Ing. Ventas</NavLink>
-                </div>
-            }
-        </div>
+        @if (Sesion.TieneAcceso("Ingresos"))
+        {
+            <div class="nav-item mb-1">
+                <button class="nav-link w-100 text-start border-0 bg-transparent d-flex justify-content-between align-items-center"
+                        @onclick="() => abrirIngresos = !abrirIngresos">
+                    <span>Ingresos</span>
+                    <span>@(abrirIngresos ? "▾" : "▸")</span>
+                </button>
+                @if (abrirIngresos)
+                {
+                    <div class="ps-3">
+                        <NavLink class="nav-link py-1" href="ingresos/diezmos">Diezmos</NavLink>
+                        <NavLink class="nav-link py-1" href="ingresos/ofrendas">Ofrendas</NavLink>
+                        <NavLink class="nav-link py-1" href="ingresos/proyectos">Ing. Proyectos</NavLink>
+                        <NavLink class="nav-link py-1" href="ingresos/ventas">Ing. Ventas</NavLink>
+                    </div>
+                }
+            </div>
+        }
 
         <!-- EGRESOS -->
-        <div class="nav-item mb-1">
-            <button class="nav-link w-100 text-start border-0 bg-transparent d-flex justify-content-between align-items-center"
-                    @onclick="() => abrirEgresos = !abrirEgresos">
-                <span>Egresos</span>
-                <span>@(abrirEgresos ? "▾" : "▸")</span>
-            </button>
-            @if (abrirEgresos)
-            {
-                <div class="ps-3">
-                    <NavLink class="nav-link py-1" href="egresos/gastos">Gastos Operativos</NavLink>
-                    <NavLink class="nav-link py-1" href="egresos/proyectos">Pagos Proyectos</NavLink>
-                    <NavLink class="nav-link py-1" href="egresos/ventas">Egresos Ventas</NavLink>
-                </div>
-            }
-        </div>
+        @if (Sesion.TieneAcceso("Egresos"))
+        {
+            <div class="nav-item mb-1">
+                <button class="nav-link w-100 text-start border-0 bg-transparent d-flex justify-content-between align-items-center"
+                        @onclick="() => abrirEgresos = !abrirEgresos">
+                    <span>Egresos</span>
+                    <span>@(abrirEgresos ? "▾" : "▸")</span>
+                </button>
+                @if (abrirEgresos)
+                {
+                    <div class="ps-3">
+                        <NavLink class="nav-link py-1" href="egresos/gastos">Gastos Operativos</NavLink>
+                        <NavLink class="nav-link py-1" href="egresos/proyectos">Pagos Proyectos</NavLink>
+                        <NavLink class="nav-link py-1" href="egresos/ventas">Egresos Ventas</NavLink>
+                    </div>
+                }
+            </div>
+        }
 
         <!-- REPORTES -->
-        <div class="nav-item mb-1">
-            <button class="nav-link w-100 text-start border-0 bg-transparent d-flex justify-content-between align-items-center"
-                    @onclick="() => abrirReportes = !abrirReportes">
-                <span>Reportes</span>
-                <span>@(abrirReportes ? "▾" : "▸")</span>
-            </button>
-            @if (abrirReportes)
-            {
-                <div class="ps-3">
-                    <NavLink class="nav-link py-1" href="reportes/ingresos">Rep. Ingresos</NavLink>
-                    <NavLink class="nav-link py-1" href="reportes/egresos">Rep. Egresos</NavLink>
-                    <NavLink class="nav-link py-1" href="reportes/proyectos">Rep. Proyectos</NavLink>
-                    <NavLink class="nav-link py-1" href="reportes/ventas">Rep. Ventas</NavLink>
-                    <NavLink class="nav-link py-1" href="reportes/bitacora-accesos">Bitácora Accesos</NavLink>
-                    <NavLink class="nav-link py-1" href="reportes/bitacora-movimientos">Bitácora Movimientos</NavLink>
-                </div>
-            }
-        </div>
+        @if (Sesion.TieneAcceso("Reportes"))
+        {
+            <div class="nav-item mb-1">
+                <button class="nav-link w-100 text-start border-0 bg-transparent d-flex justify-content-between align-items-center"
+                        @onclick="() => abrirReportes = !abrirReportes">
+                    <span>Reportes</span>
+                    <span>@(abrirReportes ? "▾" : "▸")</span>
+                </button>
+                @if (abrirReportes)
+                {
+                    <div class="ps-3">
+                        <NavLink class="nav-link py-1" href="reportes/ingresos">Rep. Ingresos</NavLink>
+                        <NavLink class="nav-link py-1" href="reportes/egresos">Rep. Egresos</NavLink>
+                        <NavLink class="nav-link py-1" href="reportes/proyectos">Rep. Proyectos</NavLink>
+                        <NavLink class="nav-link py-1" href="reportes/ventas">Rep. Ventas</NavLink>
+                        <NavLink class="nav-link py-1" href="reportes/bitacora-accesos">Bitácora Accesos</NavLink>
+                        <NavLink class="nav-link py-1" href="reportes/bitacora-movimientos">Bitácora Movimientos</NavLink>
+                    </div>
+                }
+            </div>
+        }
 
         <!-- AYUDA -->
-        <div class="nav-item mb-1">
-            <button class="nav-link w-100 text-start border-0 bg-transparent d-flex justify-content-between align-items-center"
-                    @onclick="() => abrirAyuda = !abrirAyuda">
-                <span>Ayuda</span>
-                <span>@(abrirAyuda ? "▾" : "▸")</span>
-            </button>
-            @if (abrirAyuda)
-            {
-                <div class="ps-3">
-                    <NavLink class="nav-link py-1" href="ayuda/acerca-de">Acerca de</NavLink>
-                    <NavLink class="nav-link py-1" href="ayuda/manual-tecnico">Manual Técnico</NavLink>
-                </div>
-            }
-        </div>
+        @if (Sesion.TieneAcceso("Ayuda"))
+        {
+            <div class="nav-item mb-1">
+                <button class="nav-link w-100 text-start border-0 bg-transparent d-flex justify-content-between align-items-center"
+                        @onclick="() => abrirAyuda = !abrirAyuda">
+                    <span>Ayuda</span>
+                    <span>@(abrirAyuda ? "▾" : "▸")</span>
+                </button>
+                @if (abrirAyuda)
+                {
+                    <div class="ps-3">
+                        <NavLink class="nav-link py-1" href="ayuda/acerca-de">Acerca de</NavLink>
+                        <NavLink class="nav-link py-1" href="ayuda/manual-tecnico">Manual Técnico</NavLink>
+                    </div>
+                }
+            </div>
+        }
 
     </nav>
 </div>
@@ -133,4 +156,14 @@
     private bool abrirEgresos = false;
     private bool abrirReportes = false;
     private bool abrirAyuda = false;
+
+    protected override void OnInitialized()
+    {
+        Sesion.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        Sesion.OnChange -= StateHasChanged;
+    }
 }

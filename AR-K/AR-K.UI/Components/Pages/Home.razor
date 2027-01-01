@@ -5,7 +5,7 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
         <h3 class="mb-0 fw-bold">Panel financiero</h3>
-        <small class="text-muted">Resumen de la gestión financiera del Centro Cristiano Matina.</small>
+        <small class="text-muted">Resumen por fondos independientes · Centro Cristiano Matina.</small>
     </div>
     <span class="badge bg-light text-dark border px-3 py-2 fs-6">
         @DateTime.Today.ToString("MMMM 'de' yyyy", new System.Globalization.CultureInfo("es-CR"))
@@ -18,57 +18,87 @@
 }
 else
 {
-    <!-- 4 Tarjetas KPI -->
+    <!-- 4 Tarjetas KPI por Fondo Independiente -->
     <div class="row g-3 mb-4">
         <div class="col-md-3">
-            <div class="card h-100 border-0 shadow-sm">
+            <div class="card h-100 border-0 shadow-sm border-start border-4 border-primary">
                 <div class="card-body">
-                    <div class="text-muted small mb-1">Total Ingresos del Mes</div>
-                    <div class="fs-4 fw-bold text-success">₡@ingresosMes.ToString("N2")</div>
-                    <div class="text-muted small">Ingresos registrados este mes</div>
+                    <div class="text-muted small mb-1">Fondo Operativo</div>
+                    <div class="fs-4 fw-bold text-primary">₡@saldoOperativo.ToString("N2")</div>
+                    <div class="text-muted small mt-1">
+                        Ing: ₡@((totalDiezmos + totalOfrendas).ToString("N0")) · Egr: ₡@egresosOperativos.ToString("N0")
+                    </div>
+                    <div class="text-muted" style="font-size: 0.72rem;">
+                        Diezmos: ₡@totalDiezmos.ToString("N0") · Ofrendas: ₡@totalOfrendas.ToString("N0")
+                    </div>
                 </div>
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card h-100 border-0 shadow-sm">
+            <div class="card h-100 border-0 shadow-sm border-start border-4 border-success">
                 <div class="card-body">
-                    <div class="text-muted small mb-1">Total Egresos del Mes</div>
-                    <div class="fs-4 fw-bold text-danger">₡@egresosMes.ToString("N2")</div>
-                    <div class="text-muted small">Egresos registrados este mes</div>
+                    <div class="text-muted small mb-1">Fondo de Proyectos</div>
+                    <div class="fs-4 fw-bold text-success">₡@saldoProyectos.ToString("N2")</div>
+                    <div class="text-muted small mt-1">
+                        Ing: ₡@ingresosProyectos.ToString("N0") · Pagos: ₡@egresosProyectos.ToString("N0")
+                    </div>
                 </div>
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card h-100 border-0 shadow-sm">
+            <div class="card h-100 border-0 shadow-sm border-start border-4 border-warning">
                 <div class="card-body">
-                    <div class="text-muted small mb-1">Saldo Actual Disponible</div>
-                    <div class="fs-4 fw-bold text-primary">₡@saldoDisponible.ToString("N2")</div>
-                    <div class="text-muted small">Balance acumulado total</div>
+                    <div class="text-muted small mb-1">Fondo de Ventas</div>
+                    <div class="fs-4 fw-bold text-warning">₡@saldoVentas.ToString("N2")</div>
+                    <div class="text-muted small mt-1">
+                        Ing: ₡@ingresosVentas.ToString("N0") · Egr: ₡@egresosVentas.ToString("N0")
+                    </div>
                 </div>
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card h-100 border-0 shadow-sm">
+            <div class="card h-100 border-0 shadow-sm border-start border-4 border-dark">
                 <div class="card-body">
                     <div class="text-muted small mb-1">Miembros Activos</div>
                     <div class="fs-4 fw-bold text-dark">@miembrosActivos</div>
-                    <div class="text-muted small">En el catálogo de miembros</div>
+                    <div class="text-muted small mt-1">En el catálogo de miembros</div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Gráfico comparativo Ingresos vs Egresos (Últimos 6 meses) -->
+    <!-- Gráfico comparativo Ingresos vs Egresos (Últimos 6 meses) con pestañas por fondo -->
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body">
-            <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <div>
-                    <h5 class="mb-0 fw-bold">Ingresos vs. Egresos</h5>
+                    <h5 class="mb-0 fw-bold">Ingresos vs. Egresos · @fondoSeleccionado</h5>
                     <small class="text-muted">Comparativo mensual de los últimos 6 meses</small>
                 </div>
-                <div class="small">
-                    <span class="badge bg-success me-2">&nbsp;</span>Ingresos
-                    <span class="badge bg-danger ms-3 me-2">&nbsp;</span>Egresos
+
+                <div class="d-flex align-items-center gap-3">
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button"
+                                class="btn @(fondoSeleccionado == "Operativo" ? "btn-primary" : "btn-outline-primary")"
+                                @onclick='() => CambiarFondo("Operativo")'>
+                            Operativo
+                        </button>
+                        <button type="button"
+                                class="btn @(fondoSeleccionado == "Proyectos" ? "btn-success" : "btn-outline-success")"
+                                @onclick='() => CambiarFondo("Proyectos")'>
+                            Proyectos
+                        </button>
+                        <button type="button"
+                                class="btn @(fondoSeleccionado == "Ventas" ? "btn-warning text-dark" : "btn-outline-warning")"
+                                @onclick='() => CambiarFondo("Ventas")'>
+                            Ventas
+                        </button>
+                    </div>
+
+                    <div class="small">
+                        <span class="badge bg-success me-1">&nbsp;</span>Ingresos
+                        <span class="badge bg-danger ms-2 me-1">&nbsp;</span>Egresos
+                    </div>
                 </div>
             </div>
 
@@ -95,7 +125,7 @@ else
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <div>
                     <h5 class="mb-0 fw-bold">Últimos Movimientos</h5>
-                    <small class="text-muted">Actividad reciente de ingresos y egresos</small>
+                    <small class="text-muted">Actividad reciente de ingresos y egresos por cuenta</small>
                 </div>
                 <a href="/reportes/ingresos" class="btn btn-sm btn-outline-primary">Ver reportes →</a>
             </div>
@@ -111,6 +141,7 @@ else
                         <tr>
                             <th>Fecha</th>
                             <th>Tipo</th>
+                            <th>Fondo / Cuenta</th>
                             <th>Detalle</th>
                             <th class="text-end">Monto</th>
                         </tr>
@@ -124,6 +155,9 @@ else
                                     <span class="badge @(m.EsIngreso ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger")">
                                         @(m.EsIngreso ? "● Ingreso" : "● Egreso")
                                     </span>
+                                </td>
+                                <td>
+                                    <span class="badge @ObtenerEstiloFondo(m.Fondo)">@m.Fondo</span>
                                 </td>
                                 <td>@m.Detalle</td>
                                 <td class="text-end fw-semibold @(m.EsIngreso ? "text-success" : "text-danger")">
@@ -140,9 +174,24 @@ else
 
 @code {
     private bool cargando = true;
-    private decimal ingresosMes;
-    private decimal egresosMes;
-    private decimal saldoDisponible;
+    private string fondoSeleccionado = "Operativo";
+
+    private List<IngresoVM> todosIngresos = new();
+    private List<GastoVM> todosGastos = new();
+
+    private decimal totalDiezmos;
+    private decimal totalOfrendas;
+    private decimal egresosOperativos;
+    private decimal saldoOperativo;
+
+    private decimal ingresosProyectos;
+    private decimal egresosProyectos;
+    private decimal saldoProyectos;
+
+    private decimal ingresosVentas;
+    private decimal egresosVentas;
+    private decimal saldoVentas;
+
     private int miembrosActivos;
     private decimal maximoMensual;
     private List<MesComparativo> comparativoMensual = new();
@@ -152,59 +201,68 @@ else
     {
         try
         {
-            var ingresos = await Http.GetFromJsonAsync<List<IngresoVM>>("api/Ingresos") ?? new();
-            var gastos = await Http.GetFromJsonAsync<List<GastoVM>>("api/Gastos") ?? new();
+            todosIngresos = await Http.GetFromJsonAsync<List<IngresoVM>>("api/Ingresos") ?? new();
+            todosGastos = await Http.GetFromJsonAsync<List<GastoVM>>("api/Gastos") ?? new();
             var miembros = await Http.GetFromJsonAsync<List<MiembroVM>>("api/Miembros") ?? new();
 
-            var hoy = DateTime.Today;
-
-            // KPIs
-            ingresosMes = ingresos
-                .Where(i => i.Fecha.Year == hoy.Year && i.Fecha.Month == hoy.Month)
+            // 1. Fondo Operativo (Diezmos + Ofrendas - Gastos Operativos)
+            totalDiezmos = todosIngresos
+                .Where(i => ClasificarFondoIngreso(i) == "Operativo" && (i.Tipo_Ingreso ?? "").Contains("Diezmo", StringComparison.OrdinalIgnoreCase))
                 .Sum(i => i.Monto);
 
-            egresosMes = gastos
-                .Where(g => g.Fecha.Year == hoy.Year && g.Fecha.Month == hoy.Month)
+            totalOfrendas = todosIngresos
+                .Where(i => ClasificarFondoIngreso(i) == "Operativo" && !(i.Tipo_Ingreso ?? "").Contains("Diezmo", StringComparison.OrdinalIgnoreCase))
+                .Sum(i => i.Monto);
+
+            egresosOperativos = todosGastos
+                .Where(g => ClasificarFondoGasto(g) == "Operativo")
                 .Sum(g => g.Monto);
 
-            saldoDisponible = ingresos.Sum(i => i.Monto) - gastos.Sum(g => g.Monto);
+            saldoOperativo = (totalDiezmos + totalOfrendas) - egresosOperativos;
+
+            // 2. Fondo de Proyectos
+            ingresosProyectos = todosIngresos
+                .Where(i => ClasificarFondoIngreso(i) == "Proyectos")
+                .Sum(i => i.Monto);
+
+            egresosProyectos = todosGastos
+                .Where(g => ClasificarFondoGasto(g) == "Proyectos")
+                .Sum(g => g.Monto);
+
+            saldoProyectos = ingresosProyectos - egresosProyectos;
+
+            // 3. Fondo de Ventas
+            ingresosVentas = todosIngresos
+                .Where(i => ClasificarFondoIngreso(i) == "Ventas")
+                .Sum(i => i.Monto);
+
+            egresosVentas = todosGastos
+                .Where(g => ClasificarFondoGasto(g) == "Ventas")
+                .Sum(g => g.Monto);
+
+            saldoVentas = ingresosVentas - egresosVentas;
+
+            // 4. Miembros Activos
             miembrosActivos = miembros.Count(m => m.Estado);
 
-            // Gráfico últimos 6 meses
-            var cultura = new System.Globalization.CultureInfo("es-CR");
-            comparativoMensual = new List<MesComparativo>();
-            for (int i = 5; i >= 0; i--)
-            {
-                var fechaMes = new DateTime(hoy.Year, hoy.Month, 1).AddMonths(-i);
-                var sumIng = ingresos
-                    .Where(x => x.Fecha.Year == fechaMes.Year && x.Fecha.Month == fechaMes.Month)
-                    .Sum(x => x.Monto);
-                var sumEgr = gastos
-                    .Where(x => x.Fecha.Year == fechaMes.Year && x.Fecha.Month == fechaMes.Month)
-                    .Sum(x => x.Monto);
+            // Gráfico inicial
+            RecalcularGrafico();
 
-                comparativoMensual.Add(new MesComparativo
-                {
-                    Etiqueta = fechaMes.ToString("MMM", cultura),
-                    Ingresos = sumIng,
-                    Egresos = sumEgr
-                });
-            }
-            maximoMensual = comparativoMensual.SelectMany(m => new[] { m.Ingresos, m.Egresos }).DefaultIfEmpty(0).Max();
-
-            // Últimos 6 movimientos combinados
-            ultimosMovimientos = ingresos
+            // Últimos 6 movimientos combinados con su Fondo/Cuenta
+            ultimosMovimientos = todosIngresos
                 .Select(i => new MovimientoResumen
                 {
                     Fecha = i.Fecha,
                     EsIngreso = true,
+                    Fondo = ClasificarFondoIngreso(i),
                     Detalle = string.IsNullOrWhiteSpace(i.Detalle) ? i.Tipo_Ingreso : i.Detalle,
                     Monto = i.Monto
                 })
-                .Concat(gastos.Select(g => new MovimientoResumen
+                .Concat(todosGastos.Select(g => new MovimientoResumen
                 {
                     Fecha = g.Fecha,
                     EsIngreso = false,
+                    Fondo = ClasificarFondoGasto(g),
                     Detalle = string.IsNullOrWhiteSpace(g.Detalle) ? "Egreso registrado" : g.Detalle,
                     Monto = g.Monto
                 }))
@@ -218,10 +276,77 @@ else
         }
     }
 
+    private void CambiarFondo(string fondo)
+    {
+        fondoSeleccionado = fondo;
+        RecalcularGrafico();
+    }
+
+    private void RecalcularGrafico()
+    {
+        var hoy = DateTime.Today;
+        var cultura = new System.Globalization.CultureInfo("es-CR");
+
+        var ingFiltrados = todosIngresos.Where(i => ClasificarFondoIngreso(i) == fondoSeleccionado);
+        var egrFiltrados = todosGastos.Where(g => ClasificarFondoGasto(g) == fondoSeleccionado);
+
+        comparativoMensual = new List<MesComparativo>();
+        for (int i = 5; i >= 0; i--)
+        {
+            var fechaMes = new DateTime(hoy.Year, hoy.Month, 1).AddMonths(-i);
+            var sumIng = ingFiltrados
+                .Where(x => x.Fecha.Year == fechaMes.Year && x.Fecha.Month == fechaMes.Month)
+                .Sum(x => x.Monto);
+            var sumEgr = egrFiltrados
+                .Where(x => x.Fecha.Year == fechaMes.Year && x.Fecha.Month == fechaMes.Month)
+                .Sum(x => x.Monto);
+
+            comparativoMensual.Add(new MesComparativo
+            {
+                Etiqueta = fechaMes.ToString("MMM", cultura),
+                Ingresos = sumIng,
+                Egresos = sumEgr
+            });
+        }
+
+        maximoMensual = comparativoMensual
+            .SelectMany(m => new[] { m.Ingresos, m.Egresos })
+            .DefaultIfEmpty(0)
+            .Max();
+    }
+
+    private static string ClasificarFondoIngreso(IngresoVM i)
+    {
+        var tipo = (i.Tipo_Ingreso ?? string.Empty).ToLowerInvariant();
+        if (tipo.Contains("proyecto") || i.Cod_Proyecto.HasValue)
+            return "Proyectos";
+        if (tipo.Contains("venta") || i.Id_TipoVenta.HasValue)
+            return "Ventas";
+        return "Operativo";
+    }
+
+    private static string ClasificarFondoGasto(GastoVM g)
+    {
+        if (g.Cod_Proyecto.HasValue)
+            return "Proyectos";
+        if (g.Id_TipoVenta.HasValue)
+            return "Ventas";
+        return "Operativo";
+    }
+
+    private static string ObtenerEstiloFondo(string fondo) => fondo switch
+    {
+        "Proyectos" => "bg-success-subtle text-success",
+        "Ventas" => "bg-warning-subtle text-dark",
+        _ => "bg-primary-subtle text-primary"
+    };
+
     public class IngresoVM
     {
         public DateTime Fecha { get; set; }
         public string Tipo_Ingreso { get; set; } = string.Empty;
+        public int? Cod_Proyecto { get; set; }
+        public int? Id_TipoVenta { get; set; }
         public string? Detalle { get; set; }
         public decimal Monto { get; set; }
     }
@@ -229,6 +354,9 @@ else
     public class GastoVM
     {
         public DateTime Fecha { get; set; }
+        public int? Cod_Proyecto { get; set; }
+        public int? Id_TipoVenta { get; set; }
+        public string? Nombre_Categoria { get; set; }
         public string? Detalle { get; set; }
         public decimal Monto { get; set; }
     }
@@ -249,6 +377,7 @@ else
     {
         public DateTime Fecha { get; set; }
         public bool EsIngreso { get; set; }
+        public string Fondo { get; set; } = string.Empty;
         public string Detalle { get; set; } = string.Empty;
         public decimal Monto { get; set; }
     }

@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using AR_K.BLL.Services;
+using AR_K.DAL.Data;
 using AR_K.DAL.Models;
 
 namespace AR_K.API.Controllers;
@@ -9,11 +10,13 @@ namespace AR_K.API.Controllers;
 public class RolesController : ControllerBase
 {
     private readonly RolService _rolService;
+    private readonly RolRepository _rolRepository;
 
     public RolesController(IConfiguration configuration)
     {
         var cadenaSql = configuration.GetConnectionString("CadenaSQL")!;
         _rolService = new RolService(cadenaSql);
+        _rolRepository = new RolRepository(cadenaSql);
     }
 
     [HttpGet]
@@ -57,5 +60,26 @@ public class RolesController : ControllerBase
     {
         await _rolService.CambiarEstadoRolAsync(codRol, estado);
         return Ok(new { mensaje = estado ? "Rol activado." : "Rol deshabilitado." });
+    }
+
+    [HttpGet("{codRol:int}/modulos")]
+    public async Task<IActionResult> ObtenerModulos(int codRol)
+    {
+        var modulos = await _rolRepository.ObtenerModulosPorRolAsync(codRol);
+        return Ok(modulos);
+    }
+
+    [HttpPut("{codRol:int}/modulos")]
+    public async Task<IActionResult> GuardarModulos(int codRol, [FromBody] List<string> modulos)
+    {
+        try
+        {
+            await _rolRepository.GuardarModulosAsync(codRol, modulos);
+            return Ok(new { mensaje = "Permisos guardados correctamente." });
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(new { mensaje = ex.Message });
+        }
     }
 }

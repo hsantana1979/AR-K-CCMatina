@@ -3,7 +3,7 @@
 @rendermode InteractiveServer
 
 <h3>Roles y Permisos</h3>
-<p class="text-muted">Organice los roles y configure los permisos de cada módulo.</p>
+<p class="text-muted">Organice los roles y seleccione los módulos a los que tendrá acceso cada rol.</p>
 
 @if (!string.IsNullOrEmpty(mensaje))
 {
@@ -73,7 +73,7 @@
             }
             else
             {
-                <h5 class="mb-3">@(esNuevo ? "Nuevo Rol" : $"Permisos · {rolSeleccionado.Nombre_Rol}")</h5>
+                <h5 class="mb-3">@(esNuevo ? "Nuevo Rol" : $"Módulos permitidos · {rolSeleccionado.Nombre_Rol}")</h5>
 
                 <div class="row g-2 mb-3">
                     <div class="col-md-5">
@@ -86,23 +86,27 @@
                     </div>
                 </div>
 
-                <div class="row g-2 mb-3">
-                    @foreach (var mod in modulos)
-                    {
-                        var p = permisos[mod];
-                        <div class="col-md-6">
-                            <div class="border rounded p-2">
-                                <div class="fw-semibold small mb-1">@mod</div>
-                                <div class="d-flex flex-wrap gap-3 small">
-                                    <label><input type="checkbox" class="form-check-input me-1" @bind="p.Ver" /> Ver</label>
-                                    <label><input type="checkbox" class="form-check-input me-1" @bind="p.Crear" /> Crear</label>
-                                    <label><input type="checkbox" class="form-check-input me-1" @bind="p.Editar" /> Editar</label>
-                                    <label><input type="checkbox" class="form-check-input me-1" @bind="p.Eliminar" /> Eliminar</label>
-                                </div>
+                <label class="form-label fw-semibold">Módulos visibles en el menú lateral</label>
+                @if (cargandoModulos)
+                {
+                    <p class="text-muted small"><em>Cargando módulos asignados...</em></p>
+                }
+                else
+                {
+                    <div class="row g-2 mb-3">
+                        @foreach (var mod in modulosDisponibles)
+                        {
+                            var activo = modulosSeleccionados[mod];
+                            <div class="col-md-6">
+                                <label class="border rounded p-2 d-flex align-items-center gap-2 w-100 @(activo ? "border-primary bg-primary-subtle" : "")"
+                                       style="cursor: pointer;">
+                                    <input type="checkbox" class="form-check-input m-0" @bind="modulosSeleccionados[mod]" />
+                                    <span class="fw-semibold">@mod</span>
+                                </label>
                             </div>
-                        </div>
-                    }
-                </div>
+                        }
+                    </div>
+                }
 
                 <div class="d-flex justify-content-end gap-2">
                     <button class="btn btn-secondary" @onclick="Cancelar">Cancelar</button>
@@ -117,12 +121,23 @@
     private List<RolVM>? roles;
     private RolVM? rolSeleccionado;
     private bool esNuevo;
+    private bool cargandoModulos;
     private string busqueda = string.Empty;
     private string? mensaje;
     private bool esError;
 
-    private readonly string[] modulos = { "Inicio", "Seguridad", "Catálogos", "Ingresos", "Egresos", "Reportes" };
-    private Dictionary<string, PermisoModulo> permisos = new();
+    private readonly string[] modulosDisponibles =
+    {
+        "Inicio",
+        "Seguridad",
+        "Catálogos",
+        "Ingresos",
+        "Egresos",
+        "Reportes",
+        "Ayuda"
+    };
+
+    private Dictionary<string, bool> modulosSeleccionados = new();
 
     private IEnumerable<RolVM> RolesFiltrados =>
         roles == null
@@ -133,7 +148,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        InicializarPermisosPorDefecto(string.Empty);
+        ReiniciarModulos(false);
         await CargarRoles();
     }
 
@@ -142,15 +157,26 @@
         roles = await Http.GetFromJsonAsync<List<RolVM>>("api/Roles");
     }
 
+    private void ReiniciarModulos(bool valorPorDefecto)
+    {
+        modulosSeleccionados = new Dictionary<string, bool>();
+        foreach (var m in modulosDisponibles)
+        {
+            modulosSeleccionados[m] = valorPorDefecto;
+        }
+    }
+
     private void NuevoRol()
     {
         rolSeleccionado = new RolVM { Estado = true };
         esNuevo = true;
         mensaje = null;
-        InicializarPermisosPorDefecto("Consulta");
+        ReiniciarModulos(false);
+        modulosSeleccionados["Inicio"] = true;
+        modulosSeleccionados["Ayuda"] = true;
     }
 
-    private void SeleccionarRol(RolVM r)
+    private async Task SeleccionarRol(RolVM r)
     {
         rolSeleccionado = new RolVM
         {
@@ -161,29 +187,39 @@
         };
         esNuevo = false;
         mensaje = null;
-        InicializarPermisosPorDefecto(r.Nombre_Rol);
+        cargandoModulos = true;
+        ReiniciarModulos(false);
+
+        try
+        {
+            var asignados = await Http.GetFromJsonAsync<List<string>>($"api/Roles/{r.Cod_Rol}/modulos");
+            if (asignados != null)
+            {
+                foreach (var mod in asignados)
+                {
+                    if (modulosSeleccionados.ContainsKey(mod))
+                    {
+                        modulosSeleccionados[mod] = true;
+                    }
+                }
+            }
+        }
+        catch
+        {
+            mensaje = "No se pudieron cargar los módulos asignados para este rol.";
+            esError = true;
+        }
+        finally
+        {
+            cargandoModulos = false;
+        }
     }
 
     private void Cancelar()
     {
         rolSeleccionado = null;
         esNuevo = false;
-    }
-
-    private void InicializarPermisosPorDefecto(string nombreRol)
-    {
-        permisos = new Dictionary<string, PermisoModulo>();
-        var rol = nombreRol.ToLowerInvariant();
-
-        foreach (var m in modulos)
-        {
-            if (rol.Contains("admin"))
-                permisos[m] = new PermisoModulo { Ver = true, Crear = true, Editar = true, Eliminar = true };
-            else if (rol.Contains("tesor"))
-                permisos[m] = new PermisoModulo { Ver = m != "Seguridad", Crear = m is "Ingresos" or "Egresos" or "Catálogos", Editar = m is "Ingresos" or "Egresos" or "Catálogos", Eliminar = false };
-            else
-                permisos[m] = new PermisoModulo { Ver = m is "Inicio" or "Reportes", Crear = false, Editar = false, Eliminar = false };
-        }
+        mensaje = null;
     }
 
     private async Task Guardar()
@@ -195,23 +231,55 @@
             return;
         }
 
+        var modulosMarcados = modulosSeleccionados
+            .Where(kv => kv.Value)
+            .Select(kv => kv.Key)
+            .ToList();
+
         HttpResponseMessage response = esNuevo
             ? await Http.PostAsJsonAsync("api/Roles", rolSeleccionado)
             : await Http.PutAsJsonAsync($"api/Roles/{rolSeleccionado.Cod_Rol}", rolSeleccionado);
 
-        if (response.IsSuccessStatusCode)
-        {
-            mensaje = esNuevo ? "Rol creado correctamente." : "Rol actualizado correctamente.";
-            esError = false;
-            await CargarRoles();
-            if (esNuevo) rolSeleccionado = null;
-            esNuevo = false;
-        }
-        else
+        if (!response.IsSuccessStatusCode)
         {
             mensaje = "No se pudo guardar el rol.";
             esError = true;
+            return;
         }
+
+        int codRolGuardar = rolSeleccionado.Cod_Rol;
+        await CargarRoles();
+
+        if (esNuevo && roles != null)
+        {
+            var rolCreado = roles
+                .Where(r => r.Nombre_Rol.Equals(rolSeleccionado.Nombre_Rol.Trim(), StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(r => r.Cod_Rol)
+                .FirstOrDefault();
+
+            if (rolCreado != null)
+            {
+                codRolGuardar = rolCreado.Cod_Rol;
+                rolSeleccionado.Cod_Rol = codRolGuardar;
+            }
+        }
+
+        if (codRolGuardar > 0)
+        {
+            var respModulos = await Http.PutAsJsonAsync($"api/Roles/{codRolGuardar}/modulos", modulosMarcados);
+            if (!respModulos.IsSuccessStatusCode)
+            {
+                mensaje = "El rol se guardó, pero no se pudieron guardar los módulos permitidos.";
+                esError = true;
+                return;
+            }
+        }
+
+        mensaje = esNuevo
+            ? "Rol creado y módulos guardados correctamente."
+            : "Rol y módulos actualizados correctamente.";
+        esError = false;
+        esNuevo = false;
     }
 
     private async Task CambiarEstado(RolVM r, bool nuevoEstado)
@@ -231,13 +299,5 @@
         public string Nombre_Rol { get; set; } = string.Empty;
         public string? Descripcion { get; set; }
         public bool Estado { get; set; } = true;
-    }
-
-    public class PermisoModulo
-    {
-        public bool Ver { get; set; }
-        public bool Crear { get; set; }
-        public bool Editar { get; set; }
-        public bool Eliminar { get; set; }
     }
 }
